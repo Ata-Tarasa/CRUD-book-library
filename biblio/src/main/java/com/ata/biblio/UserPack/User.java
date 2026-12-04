@@ -1,4 +1,4 @@
-package com.ata.biblio;
+package com.ata.biblio.UserPack;
 import jakarta.persistence.*;
 @Entity 
 @Table(name = "users")
