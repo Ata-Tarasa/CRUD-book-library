@@ -3,6 +3,7 @@ package com.ata.biblio.controller;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import com.ata.biblio.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
+@SpringBootApplication
 public class ExceptionsController {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex,

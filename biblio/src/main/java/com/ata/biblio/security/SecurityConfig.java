@@ -46,7 +46,8 @@ public class SecurityConfig {
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(registry -> {
-                registry.requestMatchers( "/", "/api/auth/login", "/api/auth/register", "/error", "/api/home", "/api/books", "/api/books/**").permitAll();
+                registry.requestMatchers("/api/auth/**").permitAll();
+                registry.requestMatchers("/", "/error", "/login", "/register", "/books", "/*.html", "/api/home").permitAll();
                 registry.anyRequest().authenticated();
             })
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
