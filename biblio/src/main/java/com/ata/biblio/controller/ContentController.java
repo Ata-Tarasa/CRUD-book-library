@@ -1,14 +1,14 @@
-package com.ata.biblio.BiblioControllers;
+package com.ata.biblio.controller;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller 
 public class ContentController {
-    @GetMapping("/api/signup")
+    @GetMapping("/api/auth/register")
     public String getSignup(){
         return "signup";
     }
-    @GetMapping("/api/login")
+    @GetMapping("/api/auth/login")
     public String getLogin(){
         return "login";
     }
@@ -18,7 +18,7 @@ public class ContentController {
     }
     @GetMapping("/")
     public String root() {
-        return "redirect:/api/login";
+        return "redirect:/api/auth/login";
     }
     
 }

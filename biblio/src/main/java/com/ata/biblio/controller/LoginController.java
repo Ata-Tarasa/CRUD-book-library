@@ -1,4 +1,4 @@
-package com.ata.biblio.BiblioControllers;
+package com.ata.biblio.controller;
 
 import java.util.Map;
 
@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ata.biblio.Security.TokenService;
+import com.ata.biblio.security.TokenService;
 
 @RestController
 public class LoginController {
@@ -23,7 +23,7 @@ public class LoginController {
 
     record LoginRequest(String username, String password) {}
 
-    @PostMapping("/api/login")
+    @PostMapping("/api/auth/login")
     public Map<String, String> login(@RequestBody LoginRequest request) {
         authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(request.username(), request.password()));

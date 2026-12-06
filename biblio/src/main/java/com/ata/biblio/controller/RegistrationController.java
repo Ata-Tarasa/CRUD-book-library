@@ -1,9 +1,9 @@
-package com.ata.biblio.BiblioControllers;
+package com.ata.biblio.controller;
 
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ata.biblio.UserPack.User;
-import com.ata.biblio.UserPack.UserRepository;
+import com.ata.biblio.model.User;
+import com.ata.biblio.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,7 +22,7 @@ public class RegistrationController {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @PostMapping(value = "/api/signup", consumes = "application/json")
+    @PostMapping(value = "/api/auth/register", consumes = "application/json")
     public User createUser(@RequestBody User user) {
         user.setPassword(passwordEncoder.encode(user.getpassword()));
         return repository.save(user);

@@ -21,7 +21,7 @@
                 <label for="">Password</label>
             </div>
             <button id="submit" type="submit">Sign up</button>
-            <p>Already have an account? <a href="/api/login">Log in</a></p>
+            <p>Already have an account? <a href="/api/auth/login">Log in</a></p>
         </form>
     </section>
 </body>
@@ -38,7 +38,7 @@
             password
         }
         const jsonData = JSON.stringify(data);
-        fetch('/api/signup', {
+        fetch('/api/auth/register', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

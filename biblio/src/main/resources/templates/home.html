@@ -3,9 +3,355 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>My books</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        .input { margin-bottom: .6rem; display: flex; flex-direction: column; max-width: 360px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+        th, td { border-bottom: 1px solid #ddd; padding: .4rem .5rem; text-align: left; }
+        .actions button { margin-right: .3rem; }
+        .filters { display: flex; gap: .5rem; align-items: end; flex-wrap: wrap; }
+        .pager { margin-top: 1rem; display: flex; gap: 1rem; align-items: center; }
+        #message { margin: .5rem 0; }
+        .error { color: #b00020; }
+        .ok { color: #1b7f3b; }
+    </style>
 </head>
 <body>
-    <p>Welcome user!</p>
+    <header>
+        <h1>My books</h1>
+        <button id="logout" type="button">Log out</button>
+    </header>
+
+    <p id="message" style="display:none;"></p>
+
+    <!-- Create / edit form -->
+    <section>
+        <h2 id="form-title">Add a book</h2>
+        <form id="book-form">
+            <div class="input">
+                <label for="title">Title</label>
+                <input type="text" id="title" maxlength="150" required>
+            </div>
+            <div class="input">
+                <label for="author">Author</label>
+                <input type="text" id="author" maxlength="100" required>
+            </div>
+            <div class="input">
+                <label for="isbn">ISBN (10 or 13 digits)</label>
+                <input type="text" id="isbn" pattern="(\d{10}|\d{13})" required>
+            </div>
+            <div class="input">
+                <label for="genre">Genre</label>
+                <input type="text" id="genre" maxlength="100" required>
+            </div>
+            <div class="input">
+                <label for="year">Publication year</label>
+                <input type="number" id="year" min="1000" max="2100" required>
+            </div>
+            <div class="input">
+                <label for="rating">Rating (1-10, optional)</label>
+                <input type="number" id="rating" min="1" max="10">
+            </div>
+            <div class="input">
+                <label for="status">Status</label>
+                <select id="status" required>
+                    <option value="WANT_TO_READ">Want to read</option>
+                    <option value="READING">Reading</option>
+                    <option value="FINISHED">Finished</option>
+                </select>
+            </div>
+            <button type="submit" id="save">Add book</button>
+            <button type="button" id="cancel" style="display:none;">Cancel edit</button>
+        </form>
+    </section>
+
+    <!-- List -->
+    <section>
+        <h2>Library</h2>
+        <form id="filter-form" class="filters">
+            <div class="input">
+                <label for="f-status">Status</label>
+                <select id="f-status">
+                    <option value="">All</option>
+                    <option value="WANT_TO_READ">Want to read</option>
+                    <option value="READING">Reading</option>
+                    <option value="FINISHED">Finished</option>
+                </select>
+            </div>
+            <div class="input">
+                <label for="f-author">Author contains</label>
+                <input type="text" id="f-author">
+            </div>
+            <div class="input">
+                <label for="f-genre">Genre contains</label>
+                <input type="text" id="f-genre">
+            </div>
+            <div class="input">
+                <label for="f-size">Per page</label>
+                <select id="f-size">
+                    <option>5</option>
+                    <option selected>10</option>
+                    <option>25</option>
+                </select>
+            </div>
+            <div class="input"><button type="submit">Filter</button></div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th><th>Author</th><th>ISBN</th><th>Genre</th>
+                    <th>Year</th><th>Rating</th><th>Status</th><th></th>
+                </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" style="display:none;">No books found.</p>
+
+        <div class="pager">
+            <button type="button" id="prev">Previous</button>
+            <span id="page-info"></span>
+            <button type="button" id="next">Next</button>
+        </div>
+    </section>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        const STATUS_LABELS = {
+            WANT_TO_READ: 'Want to read',
+            READING: 'Reading',
+            FINISHED: 'Finished'
+        };
+
+        let editingId = null;   // null = creating, otherwise the id being edited
+        let currentPage = 0;
+        let totalPages = 0;
+
+        const $ = (id) => document.getElementById(id);
+        const message = $('message');
+
+        function showMessage(text, isError) {
+            message.textContent = text;
+            message.className = isError ? 'error' : 'ok';
+            message.style.display = 'block';
+        }
+
+        function clearMessage() {
+            message.style.display = 'none';
+        }
+
+        // Wrapper that adds the token and handles expired sessions
+        async function api(path, options = {}) {
+            const response = await fetch(path, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token,
+                    ...(options.headers || {})
+                }
+            });
+            if (response.status === 401) {
+                localStorage.removeItem('token');
+                window.location.href = '/login';
+                throw new Error('Unauthorized');
+            }
+            return response;
+        }
+
+        async function errorMessage(response) {
+            try {
+                const body = await response.json();
+                return body.message || 'Something went wrong';
+            } catch {
+                return 'Something went wrong (' + response.status + ')';
+            }
+        }
+
+        function readForm() {
+            const rating = $('rating').value.trim();
+            return {
+                title: $('title').value.trim(),
+                author: $('author').value.trim(),
+                isbn: $('isbn').value.trim(),
+                genre: $('genre').value.trim(),
+                year: parseInt($('year').value, 10),
+                // empty optional input must be null, not ""
+                rating: rating === '' ? null : parseInt(rating, 10),
+                status: $('status').value
+            };
+        }
+
+        function resetForm() {
+            $('book-form').reset();
+            editingId = null;
+            $('form-title').textContent = 'Add a book';
+            $('save').textContent = 'Add book';
+            $('cancel').style.display = 'none';
+        }
+
+        function startEdit(book) {
+            editingId = book.id;
+            $('title').value = book.title;
+            $('author').value = book.author;
+            $('isbn').value = book.isbn;
+            $('genre').value = book.genre;
+            $('year').value = book.year;
+            $('rating').value = book.rating ?? '';
+            $('status').value = book.status;
+            $('form-title').textContent = 'Edit book #' + book.id;
+            $('save').textContent = 'Save changes';
+            $('cancel').style.display = 'inline';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cell(text) {
+            const td = document.createElement('td');
+            td.textContent = text;   // textContent, never innerHTML: values are user input
+            return td;
+        }
+
+        function renderRows(books) {
+            const tbody = $('rows');
+            tbody.innerHTML = '';
+            $('empty').style.display = books.length === 0 ? 'block' : 'none';
+
+            for (const book of books) {
+                const tr = document.createElement('tr');
+                tr.appendChild(cell(book.title));
+                tr.appendChild(cell(book.author));
+                tr.appendChild(cell(book.isbn));
+                tr.appendChild(cell(book.genre));
+                tr.appendChild(cell(book.year));
+                tr.appendChild(cell(book.rating ?? '-'));
+                tr.appendChild(cell(STATUS_LABELS[book.status] || book.status));
+
+                const actions = document.createElement('td');
+                actions.className = 'actions';
+
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.textContent = 'Edit';
+                edit.addEventListener('click', () => startEdit(book));
+
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.textContent = 'Delete';
+                del.addEventListener('click', () => deleteBook(book));
+
+                actions.append(edit, del);
+                tr.appendChild(actions);
+                tbody.appendChild(tr);
+            }
+        }
+
+        async function loadBooks() {
+            const params = new URLSearchParams({
+                page: currentPage,
+                size: $('f-size').value
+            });
+            if ($('f-status').value) params.set('status', $('f-status').value);
+            if ($('f-author').value.trim()) params.set('author', $('f-author').value.trim());
+            if ($('f-genre').value.trim()) params.set('genre', $('f-genre').value.trim());
+
+            try {
+                const response = await api('/api/books?' + params);
+                if (!response.ok) {
+                    showMessage(await errorMessage(response), true);
+                    return;
+                }
+                const data = await response.json();
+                totalPages = data.totalPages;
+
+                // If the last item of the last page was deleted, step back one page
+                if (data.content.length === 0 && currentPage > 0) {
+                    currentPage = Math.max(totalPages - 1, 0);
+                    return loadBooks();
+                }
+
+                renderRows(data.content);
+                $('page-info').textContent =
+                    'Page ' + (totalPages === 0 ? 0 : data.page + 1) + ' of ' + totalPages +
+                    ' (' + data.totalElements + ' books)';
+                $('prev').disabled = data.page <= 0;
+                $('next').disabled = data.page + 1 >= totalPages;
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    showMessage('Could not reach the server', true);
+                }
+            }
+        }
+
+        async function deleteBook(book) {
+            if (!confirm('Delete "' + book.title + '"?')) return;
+            clearMessage();
+            try {
+                const response = await api('/api/books/' + book.id, { method: 'DELETE' });
+                if (response.status === 204) {
+                    if (editingId === book.id) resetForm();
+                    showMessage('Book deleted', false);
+                    loadBooks();
+                } else {
+                    showMessage(await errorMessage(response), true);
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    showMessage('Could not reach the server', true);
+                }
+            }
+        }
+
+        // Create or update
+        $('book-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearMessage();
+
+            const isEdit = editingId !== null;
+            const url = isEdit ? '/api/books/' + editingId : '/api/books';
+
+            try {
+                const response = await api(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    body: JSON.stringify(readForm())
+                });
+
+                if (response.ok) {
+                    showMessage(isEdit ? 'Book updated' : 'Book added', false);
+                    resetForm();
+                    if (!isEdit) currentPage = 0;   // new books appear first
+                    loadBooks();
+                } else {
+                    showMessage(await errorMessage(response), true);
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    showMessage('Could not reach the server', true);
+                }
+            }
+        });
+
+        $('cancel').addEventListener('click', () => { resetForm(); clearMessage(); });
+
+        $('filter-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            currentPage = 0;
+            loadBooks();
+        });
+
+        $('prev').addEventListener('click', () => { currentPage--; loadBooks(); });
+        $('next').addEventListener('click', () => { currentPage++; loadBooks(); });
+
+        $('logout').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            window.location.href = '/auth/login';
+        });
+
+        loadBooks();
+    </script>
 </body>
 </html>

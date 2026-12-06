@@ -1,4 +1,9 @@
-package com.ata.biblio.UserPack;
+package com.ata.biblio.model;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 @Entity 
 @Table(name = "users")
@@ -15,8 +20,16 @@ public class User {
     private String password;
     @Column (nullable = false)
     private String role = "USER";
+
+    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<Book> books = new ArrayList<>();
+
+    public List<Book> getBooks() { 
+        return this.books; 
+    }
     public long getUserId() { 
-        return userId; 
+        return this.userId; 
     }
 
     public String getusername(){

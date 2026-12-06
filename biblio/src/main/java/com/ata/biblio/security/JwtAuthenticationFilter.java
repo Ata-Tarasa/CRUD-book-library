@@ -1,4 +1,4 @@
-package com.ata.biblio.Security;
+package com.ata.biblio.security;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;

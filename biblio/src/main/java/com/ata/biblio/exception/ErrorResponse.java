@@ -1,4 +1,4 @@
-package com.ata.biblio.ExceptionHandler;
+package com.ata.biblio.exception;
 
 import java.time.Instant;
 

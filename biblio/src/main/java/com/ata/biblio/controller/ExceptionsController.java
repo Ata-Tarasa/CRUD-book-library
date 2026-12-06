@@ -1,4 +1,4 @@
-package com.ata.biblio.BiblioControllers;
+package com.ata.biblio.controller;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -12,8 +12,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-import com.ata.biblio.ExceptionHandler.ErrorResponse;
-import com.ata.biblio.ExceptionHandler.ResourceNotFoundException;
+
+import com.ata.biblio.exception.ErrorResponse;
+import com.ata.biblio.exception.ResourceNotFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 

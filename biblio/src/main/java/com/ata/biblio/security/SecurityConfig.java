@@ -1,5 +1,4 @@
-package com.ata.biblio.Security;
-import com.ata.biblio.Security.JsonAuthEntryPoint;
+package com.ata.biblio.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -16,6 +15,8 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import com.ata.biblio.security.JsonAuthEntryPoint;
 
 
 @Configuration 
@@ -45,7 +46,7 @@ public class SecurityConfig {
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(registry -> {
-                registry.requestMatchers( "/", "/api/login", "/api/signup", "/error", "/api/home").permitAll();
+                registry.requestMatchers( "/", "/api/auth/login", "/api/auth/register", "/error", "/api/home", "/api/books", "/api/books/**").permitAll();
                 registry.anyRequest().authenticated();
             })
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

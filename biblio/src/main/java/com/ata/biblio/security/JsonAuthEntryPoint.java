@@ -1,4 +1,4 @@
-package com.ata.biblio.Security;
+package com.ata.biblio.security;
 
 import java.time.Instant;
 
@@ -8,7 +8,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
-import com.ata.biblio.ExceptionHandler.ErrorResponse;
+import com.ata.biblio.exception.ErrorResponse;
 
 import io.jsonwebtoken.io.IOException;
 import jakarta.servlet.http.HttpServletRequest;

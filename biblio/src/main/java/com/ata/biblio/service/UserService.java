@@ -1,4 +1,4 @@
-package com.ata.biblio.UserPack;
+package com.ata.biblio.service;
 
 import java.util.Optional;
 
@@ -6,6 +6,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+
+import com.ata.biblio.model.User;
+import com.ata.biblio.repository.UserRepository;
 
 @Service 
 public class UserService implements UserDetailsService{

@@ -1,4 +1,4 @@
-package com.ata.biblio.ExceptionHandler;
+package com.ata.biblio.exception;
 
 public class ResourceNotFoundException extends RuntimeException{
     public ResourceNotFoundException(String resource, Object id) {
